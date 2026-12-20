@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yaşayan Polyglot PNG Not Defteri</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.16), transparent 40%),
+        radial-gradient(circle at 82% 88%, rgba(56, 189, 248, 0.16), transparent 40%),
+        #070b14;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+    }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 5px 11px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    .sub { margin: 4px 0 0; font-size: 13px; color: #94a3b8; }
+    .save-btn {
+      border: none;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 13px;
+      color: #04131c;
+      background: linear-gradient(135deg, #34d399, #38bdf8);
+      cursor: pointer;
+    }
+    .save-btn:hover { filter: brightness(1.08); }
+    .composer {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .composer input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #080d1a;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .composer button {
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(56, 189, 248, 0.14);
+      color: #e0f2fe;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(8, 13, 26, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .item.done .text {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+    .item input[type="checkbox"] { width: 18px; height: 18px; accent-color: #34d399; cursor: pointer; }
+    .text { flex: 1; font-size: 14px; line-height: 1.45; word-break: break-word; }
+    .meta { font-size: 11px; color: #64748b; }
+    .del {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .del:hover { color: #fda4af; background: rgba(244, 63, 94, 0.12); }
+    .footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .status { color: #7dd3fc; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top">
+      <div>
+        <div class="badge">&#9889; Self-Saving / Yaşayan Polyglot PNG</div>
+        <h1 id="title">Taşınabilir PNG Not Defteri</h1>
+        <p class="sub">Not ekleyin, düzenleyin ve <strong>Güncel PNG İndir</strong> ile uygulamanın yeni halini yeni bir .png içine kaydedin.</p>
+      </div>
+      <button class="save-btn" id="savePngBtn" type="button">Güncel PNG İndir</button>
+    </div>
+
+    <form class="composer" id="addForm">
+      <input id="noteInput" type="text" placeholder="Yeni not veya görev yazın..." autocomplete="off" required />
+      <button type="submit">Ekle</button>
+    </form>
+
+    <ul class="list" id="noteList"></ul>
+
+    <div class="footer">
+      <span id="counter">0 not</span>
+      <span class="status" id="status">Kendi kendini güncelleyebilen tek dosyalık PNG</span>
+    </div>
+  </main>
+
+  <script type="application/json" id="living-state">
+{"title":"Taşınabilir PNG Not Defteri","revision":1,"notes":[{"id":1,"text":"Bu not doğrudan PNG dosyasının içindeki HTML durumunda saklanıyor.","done":true,"ts":"Başlangıç"},{"id":2,"text":"Yeni bir not ekleyip 'Güncel PNG İndir' butonuna basın — indirdiğiniz PNG'yi .html yapınca yeni notunuzu göreceksiniz!","done":false,"ts":"İpucu"}]}
+  </script>
+
+  <script>
+    (function () {
+      var stateEl = document.getElementById("living-state");
+      var listEl = document.getElementById("noteList");
+      var counterEl = document.getElementById("counter");
+      var statusEl = document.getElementById("status");
+      var titleEl = document.getElementById("title");
+      var noteInput = document.getElementById("noteInput");
+
+      var state = JSON.parse(stateEl.textContent.trim());
+      titleEl.textContent = state.title || "Taşınabilir PNG Not Defteri";
+
+      function render() {
+        listEl.innerHTML = "";
+        var doneCount = 0;
+        state.notes.forEach(function (n) {
+          if (n.done) doneCount++;
+          var li = document.createElement("li");
+          li.className = n.done ? "item done" : "item";
+
+          var cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = Boolean(n.done);
+          cb.addEventListener("change", function () {
+            n.done = cb.checked;
+            render();
+          });
+
+          var span = document.createElement("span");
+          span.className = "text";
+          span.textContent = n.text;
+
+          var meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = n.ts || "";
+
+          var del = document.createElement("button");
+          del.className = "del";
+          del.type = "button";
+          del.textContent = "×";
+          del.title = "Sil";
+          del.addEventListener("click", function () {
+            state.notes = state.notes.filter(function (x) { return x.id !== n.id; });
+            render();
+          });
+
+          li.appendChild(cb);
+          li.appendChild(span);
+          li.appendChild(meta);
+          li.appendChild(del);
+          listEl.appendChild(li);
+        });
+        counterEl.textContent =
+          state.notes.length + " not (" + doneCount + " tamamlandı) • Sürüm #" + (state.revision || 1);
+      }
+
+      document.getElementById("addForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var txt = noteInput.value.trim();
+        if (!txt) return;
+        var now = new Date();
+        var ts = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        state.notes.unshift({ id: Date.now(), text: txt, done: false, ts: ts });
+        noteInput.value = "";
+        statusEl.textContent = "Kaydedilmemiş değişiklik var — 'Güncel PNG İndir' ile saklayın.";
+        render();
+      });
+
+      // --- Mini self-contained PNG chunk + CRC-32 + Polyglot injector ---
+      var CRC_TABLE = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c >>> 0;
+      }
+      function crc32(a, b) {
+        var crc = 0xffffffff;
+        for (var i = 0; i < a.length; i++) crc = CRC_TABLE[(crc ^ a[i]) & 0xff] ^ (crc >>> 8);
+        for (var j = 0; j < b.length; j++) crc = CRC_TABLE[(crc ^ b[j]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+      function toAscii(s) {
+        var u = new Uint8Array(s.length);
+        for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 0xff;
+        return u;
+      }
+      function toB64(bytes) {
+        var parts = [];
+        for (var i = 0; i < bytes.length; i += 0x8000) {
+          parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)));
+        }
+        return btoa(parts.join(""));
+      }
+
+      async function renderLiveCoverPng(rev, noteCount, doneCount) {
+        var cv = document.createElement("canvas");
+        cv.width = 720;
+        cv.height = 400;
+        var ctx = cv.getContext("2d");
+        var g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+        g.addColorStop(0, "#082026");
+        g.addColorStop(0.55, "#081020");
+        g.addColorStop(1, "#121a3a");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, cv.width, cv.height);
+
+        ctx.fillStyle = "rgba(15,23,42,0.82)";
+        ctx.strokeStyle = "rgba(52,211,153,0.5)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(36, 36, cv.width - 72, cv.height - 72, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#34d399";
+        ctx.font = "700 14px monospace";
+        ctx.fillText("● LIVING POLYGLOT PNG  •  REV #" + rev, 68, 92);
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 36px system-ui, sans-serif";
+        ctx.fillText(state.title || "Taşınabilir PNG Not Defteri", 68, 154);
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 22px system-ui, sans-serif";
+        ctx.fillText(noteCount + " Not Kayıtlı  •  " + doneCount + " Tamamlandı", 68, 210);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "400 16px system-ui, sans-serif";
+        ctx.fillText("Notlarınızı açmak için dosya uzantısını .html yapın.", 68, 260);
+        ctx.fillText("Son kayıt: " + new Date().toLocaleString(), 68, 294);
+
+        var blob = await new Promise(function (res) { cv.toBlob(res, "image/png"); });
+        return new Uint8Array(await blob.arrayBuffer());
+      }
+
+      async function buildSelfPolyglotPng(coverBytes, htmlStr) {
+        var PREFIX =
+          "-->\"'></title></textarea></style></xmp></noscript></iframe></" + "script>" +
+          "<style>html{visibility:hidden!important}</style>" +
+          "<" + "script>(function(){" + 'var p="';
+        var PLAIN_SUFFIX =
+          '";function b(){var s=atob(p),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);' +
+          'var h=new TextDecoder("utf-8").decode(a);document.open();document.write(h);document.close();}' +
+          'if(document.body){while(document.body.firstChild)document.body.removeChild(document.body.firstChild);}' +
+          'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",b,{once:true});}else{setTimeout(b,0);}' +
+          "})();</" + "script><" + "!--";
+        var DEFLATE_SUFFIX =
+          '";function b(){var s=atob(p),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);' +
+          'new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream("deflate"))).text().then(function(h){' +
+          "document.open();document.write(h);document.close();});}" +
+          'if(document.body){while(document.body.firstChild)document.body.removeChild(document.body.firstChild);}' +
+          'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",b,{once:true});}else{setTimeout(b,0);}' +
+          "})();</" + "script><" + "!--";
+
+        var htmlBytes = new TextEncoder().encode(htmlStr);
+        var wrapped;
+        if (typeof CompressionStream !== "undefined") {
+          var cs = new Blob([htmlBytes]).stream().pipeThrough(new CompressionStream("deflate"));
+          var comp = new Uint8Array(await new Response(cs).arrayBuffer());
+          wrapped = toAscii(PREFIX + toB64(comp) + DEFLATE_SUFFIX);
+        } else {
+          wrapped = toAscii(PREFIX + toB64(htmlBytes) + PLAIN_SUFFIX);
+        }
+
+        // Inject tEXt chunk immediately before the 12-byte IEND chunk
+        var iendStart = coverBytes.length - 12;
+        var kw = toAscii("polyglot-png");
+        var data = new Uint8Array(kw.length + 1 + wrapped.length);
+        data.set(kw, 0);
+        data[kw.length] = 0;
+        data.set(wrapped, kw.length + 1);
+        var typeBytes = toAscii("tEXt");
+        var chunk = new Uint8Array(12 + data.length);
+        var view = new DataView(chunk.buffer);
+        view.setUint32(0, data.length, false);
+        chunk.set(typeBytes, 4);
+        chunk.set(data, 8);
+        view.setUint32(8 + data.length, crc32(typeBytes, data), false);
+
+        var out = new Uint8Array(iendStart + chunk.length + 12);
+        out.set(coverBytes.subarray(0, iendStart), 0);
+        out.set(chunk, iendStart);
+        out.set(coverBytes.subarray(iendStart), iendStart + chunk.length);
+        return out;
+      }
+
+      document.getElementById("savePngBtn").addEventListener("click", async function () {
+        try {
+          state.revision = (state.revision || 1) + 1;
+          var doneCount = state.notes.filter(function (x) { return x.done; }).length;
+          // Persist serialized JSON safely inside the document's own <script id="living-state">
+          var safeJson = JSON.stringify(state).replace(/<\/script/gi, "<\\/script");
+          stateEl.textContent = "\n" + safeJson + "\n  ";
+          render();
+
+          var clone = document.documentElement.cloneNode(true);
+          clone.querySelector("#noteList").innerHTML = "";
+          clone.querySelector("#status").textContent = "Sürüm #" + state.revision + " başarıyla yüklendi.";
+          var nextHtml = "<!DOCTYPE html>\n" + clone.outerHTML;
+
+          var coverPng = await renderLiveCoverPng(state.revision, state.notes.length, doneCount);
+          var polyPng = await buildSelfPolyglotPng(coverPng, nextHtml);
+
+          var url = URL.createObjectURL(new Blob([polyPng], { type: "image/png" }));
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "living_notebook_v" + state.revision + ".png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          statusEl.textContent = "Sürüm #" + state.revision + " (" + polyPng.length + " bayt) PNG olarak indirildi!";
+        } catch (err) {
+          statusEl.textContent = "Kaydetme hatası: " + err.message;
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

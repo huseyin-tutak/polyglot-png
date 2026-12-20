@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#060a14" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <title>polyglot-png Studio — Live Web App Inside a PNG</title>
+  <style>
+    :root {
+      --bg: #060a14;
+      --surface: #0f172a;
+      --surface-2: #111c33;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --green: #10b981;
+      --red: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.14), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 20px 60px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand .tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .brand p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .header-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tabs, .lang-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 13px;
+      gap: 4px;
+    }
+    .tab-btn, .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lang-btn { padding: 8px 10px; font-size: 12px; }
+    .tab-btn.active, .lang-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.22));
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .banner {
+      margin-bottom: 18px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: #cbd5e1;
+    }
+    .banner.ok {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+      color: #a7f3d0;
+    }
+    .banner.err {
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.12);
+      color: #fecdd3;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .drop-zone {
+      border: 2px dashed rgba(148, 163, 184, 0.32);
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      background: rgba(6, 10, 20, 0.45);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .drop-zone.drag {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .drop-zone p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+    .preview-img {
+      display: none;
+      max-width: 100%;
+      max-height: 190px;
+      margin: 12px auto 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .meta { font-size: 12px; color: var(--muted); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .editor-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .editor-split.live { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 720px) {
+      .editor-split.live { grid-template-columns: 1fr; }
+    }
+    textarea {
+      width: 100%;
+      min-height: 310px;
+      background: #080d1a;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .live-pane {
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #070b14;
+    }
+    .editor-split.live .live-pane { display: flex; flex-direction: column; }
+    .live-pane iframe { width: 100%; flex: 1; min-height: 310px; border: none; }
+    .toggles {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .toggles label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+    .budget-bar {
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #080d1a;
+      border: 1px solid var(--border);
+      margin: 10px 0 6px;
+    }
+    .budget-png { background: #6366f1; height: 100%; transition: width 0.2s ease; }
+    .budget-html { background: #10b981; height: 100%; transition: width 0.2s ease; }
+    .sandbox-wrap {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #060a14;
+    }
+    .sandbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      background: #0b1224;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sandbox-badge { color: #6ee7b7; font-weight: 700; }
+    .sha-badge {
+      display: none;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    iframe#sandboxFrame {
+      width: 100%;
+      height: 500px;
+      border: none;
+      display: block;
+      background: #090e1c;
+    }
+    .xray-bar {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+      min-height: 44px;
+      margin: 14px 0 18px;
+      padding: 6px;
+      background: #080d1a;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .xray-seg {
+      border: none;
+      border-radius: 8px;
+      color: #060a14;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 0 8px;
+      min-width: 48px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .xray-seg:hover { transform: translateY(-2px); opacity: 0.92; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    th { color: var(--muted); font-size: 12px; font-weight: 600; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+    tbody tr.poly-row { background: rgba(16, 185, 129, 0.09); }
+    .chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    pre {
+      margin: 10px 0 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: #070c18;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      max-height: 260px;
+    }
+    .lsb-box {
+      display: none;
+      margin: 14px 0 18px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(99, 102, 241, 0.09);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+    }
+    .lsb-box canvas {
+      max-width: 100%;
+      max-height: 260px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #000;
+      image-rendering: pixelated;
+      margin-top: 8px;
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>polyglot-png <span class="tag" data-i18n="studioTag">Web Stüdyosu</span></h1>
+        <p data-i18n="subtitle">Sıfır kurulum &bull; %100 tarayıcı içi PNG chunk motoru &bull; Python CLI ile tam ikili uyumlu</p>
+      </div>
+      <div class="header-controls">
+        <nav class="tabs" aria-label="Studio tabs">
+          <button class="tab-btn active" data-tab="pack" data-i18n="tabPack" type="button">1. Paketle</button>
+          <button class="tab-btn" data-tab="decode" data-i18n="tabDecode" type="button">2. Çöz &amp; Çalıştır</button>
+          <button class="tab-btn" data-tab="xray" data-i18n="tabXray" type="button">3. PNG X-Ray</button>
+        </nav>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button class="lang-btn active" data-lang="tr" type="button">TR</button>
+          <button class="lang-btn" data-lang="en" type="button">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="statusBanner" class="banner" data-i18n="bannerReady">
+      Hazır — kapak PNG'nizi ve HTML uygulamanızı seçin veya tek tıkla örnek polyglot PNG üretin.
+    </div>
+
+    <!-- TAB 1: PACK -->
+    <section id="tab-pack" class="tab-panel active">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>
+            <span data-i18n="coverTitle">Kapak Görseli (.png)</span>
+            <button id="toggleDesignerBtn" class="btn btn-sm" data-i18n="genCover" type="button">Kapak Tasarımcısı</button>
+          </h2>
+          <div id="coverDesigner" style="display:none;margin-bottom:12px;padding:12px;border-radius:12px;background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.25);">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+              <input id="cdTitle" type="text" value="polyglot-png" placeholder="Title / Başlık" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#080d1a;color:var(--text);font-size:12px;" />
+              <input id="cdBadge" type="text" value="VALID PNG + LIVE HTML" placeholder="Badge / Rozet" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#080d1a;color:var(--text);font-size:12px;" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="cdSubtitle" type="text" value="Bu resim aslında çalışan bir web uygulaması." placeholder="Subtitle / Alt başlık" style="flex:1;min-width:160px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#080d1a;color:var(--text);font-size:12px;" />
+              <select id="cdTheme" style="padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:#080d1a;color:var(--text);font-size:12px;">
+                <option value="cyber">Cyber (Cyan/Purple)</option>
+                <option value="emerald">Emerald (Mint/Teal)</option>
+                <option value="sunset">Sunset (Amber/Rose)</option>
+                <option value="mono">Editorial Mono</option>
+              </select>
+              <button id="genCoverBtn" class="btn btn-primary btn-sm" type="button">Uygula / Render</button>
+            </div>
+          </div>
+          <div id="coverDrop" class="drop-zone">
+            <p data-i18n="coverDropHint">Bir <strong>.png</strong> dosyasını buraya sürükleyin veya seçin</p>
+            <label class="btn btn-sm" for="coverInput" data-i18n="pickPng">PNG Dosyası Seç</label>
+            <input id="coverInput" type="file" accept="image/png,.png" />
+            <img id="coverPreview" class="preview-img" alt="Cover PNG preview" />
+            <div id="coverMeta" class="meta">...</div>
+          </div>
+
+          <div class="toggles">
+            <label>
+              <input id="compressToggle" type="checkbox" checked />
+              <span data-i18n="optCompress">Deflate Sıkıştırma</span>
+            </label>
+            <label>
+              <input id="stripToggle" type="checkbox" checked />
+              <span data-i18n="optStrip">Metadata Temizle</span>
+            </label>
+            <label>
+              <input id="sha256Toggle" type="checkbox" checked />
+              <span data-i18n="optSha">SHA-256 Bütünlük</span>
+            </label>
+          </div>
+
+          <div style="margin: 10px 0;">
+            <label for="packPassword" class="meta" data-i18n="passwordLabel" style="display:block;margin-bottom:6px;">
+              Parola Koruması (opsiyonel — AES-256-GCM kilit ekranı):
+            </label>
+            <input
+              id="packPassword"
+              type="password"
+              placeholder="Boş bırakırsanız şifresiz paketlenir..."
+              autocomplete="off"
+              style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:#080d1a;color:var(--text);font-size:13px;"
+            />
+          </div>
+
+          <div class="budget-bar" title="PNG Cover vs Embedded HTML Size Budget">
+            <div id="budgetPng" class="budget-png" style="width: 75%;"></div>
+            <div id="budgetHtml" class="budget-html" style="width: 25%;"></div>
+          </div>
+          <div id="budgetLabel" class="meta">Boyut bütçesi hesaplanıyor...</div>
+
+          <div class="btn-row" style="margin-top: 14px;">
+            <button id="packDownloadBtn" class="btn btn-primary" data-i18n="btnDownloadPng" type="button">Polyglot PNG İndir</button>
+            <button id="packPreviewBtn" class="btn" data-i18n="btnPreviewXray" type="button">Önizle &amp; X-Ray İncele</button>
+          </div>
+          <p id="packStats" class="meta" style="margin-top: 10px;"></p>
+        </div>
+
+        <div class="panel">
+          <h2>
+            <span data-i18n="htmlTitle">Gömülecek HTML Uygulaması</span>
+            <div class="btn-row">
+              <button id="liveSplitBtn" class="btn btn-sm" data-i18n="btnLiveSplit" type="button">Canlı Bölme: Kapalı</button>
+              <label class="btn btn-sm" for="htmlFileInput" data-i18n="loadHtml">.html Yükle</label>
+              <input id="htmlFileInput" type="file" accept=".html,.htm,text/html" />
+            </div>
+          </h2>
+          <div class="btn-row">
+            <span class="meta" data-i18n="presetsLabel">Hazır şablonlar:</span>
+            <button class="btn btn-sm" data-template="business_card" data-i18n="tplCard" type="button">İnteraktif Kartvizit</button>
+            <button class="btn btn-sm" data-template="snake_game" data-i18n="tplSnake" type="button">Neon Yılan Oyunu</button>
+            <button class="btn btn-sm" data-template="encrypted_notes" data-i18n="tplNotes" type="button">Şifreli Not Kasası</button>
+            <button class="btn btn-sm" data-template="living_notebook" data-i18n="tplLiving" type="button">Yaşayan Not Defteri</button>
+          </div>
+          <div id="editorSplit" class="editor-split">
+            <textarea id="htmlEditor" spellcheck="false" aria-label="HTML source editor"></textarea>
+            <div class="live-pane">
+              <div class="sandbox-bar" style="padding:6px 10px;">
+                <span class="sandbox-badge" data-i18n="livePreviewLabel">● Canlı Sandbox Önizleme</span>
+              </div>
+              <iframe id="livePreviewFrame" title="Live HTML preview" sandbox="allow-scripts"></iframe>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DECODE & RUN -->
+    <section id="tab-decode" class="tab-panel">
+      <div class="panel">
+        <h2>
+          <span data-i18n="decodeTitle">Polyglot PNG Çözücü &amp; Canlı Önizleme</span>
+          <div class="btn-row">
+            <span id="shaBadge" class="sha-badge">✓ SHA-256 Verified</span>
+            <button id="toggleSourceBtn" class="btn btn-sm" data-i18n="btnShowSource" type="button">HTML Kaynağını Göster</button>
+            <button id="downloadHtmlBtn" class="btn btn-sm" data-i18n="btnDownloadHtml" type="button" disabled>HTML İndir</button>
+          </div>
+        </h2>
+
+        <div id="decodeDrop" class="drop-zone">
+          <p data-i18n="decodeDropHint">Herhangi bir <strong>polyglot .png</strong> dosyasını buraya sürükleyin</p>
+          <label class="btn btn-sm" for="decodeInput" data-i18n="pickPolyPng">Polyglot PNG Seç</label>
+          <input id="decodeInput" type="file" accept="image/png,.png" />
+          <img id="decodeThumb" class="preview-img" style="max-height: 120px;" alt="Loaded PNG" />
+          <div id="decodeMeta" class="meta">...</div>
+        </div>
+
+        <form id="unlockForm" style="display:none;margin-top:12px;gap:8px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.3);">
+          <span style="font-size:13px;font-weight:700;color:#7dd3fc;">🔒 AES-256-GCM:</span>
+          <input
+            id="unlockPassword"
+            type="password"
+            placeholder="Password / Parola..."
+            autocomplete="off"
+            required
+            style="flex:1;min-width:180px;padding:8px 11px;border-radius:9px;border:1px solid var(--border);background:#080d1a;color:var(--text);font-size:13px;"
+          />
+          <button class="btn btn-primary btn-sm" data-i18n="btnUnlock" type="submit">Kilidi Aç</button>
+        </form>
+
+        <div id="decodedSourceWrap" style="display: none;">
+          <pre id="decodedSourcePre"></pre>
+        </div>
+
+        <div class="sandbox-wrap">
+          <div class="sandbox-bar">
+            <span class="sandbox-badge">● sandbox="allow-scripts allow-downloads"</span>
+            <span data-i18n="sandboxNote">Gömülü uygulama üst sayfadan (origin/DOM/çerezler) tamamen izole çalışır.</span>
+          </div>
+          <iframe
+            id="sandboxFrame"
+            title="Polyglot PNG live preview"
+            sandbox="allow-scripts allow-downloads"
+            srcdoc="<body style='margin:0;display:grid;place-items:center;height:100vh;background:#090e1c;color:#94a3b8;font-family:sans-serif'>Ready for preview / Önizlemeye hazır</body>"
+          ></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PNG X-RAY -->
+    <section id="tab-xray" class="tab-panel">
+      <div class="panel">
+        <h2>
+          <span data-i18n="xrayTitle">PNG X-Ray — İkili Chunk Haritası</span>
+          <div class="btn-row">
+            <button id="lsbInspectBtn" class="btn btn-sm" data-i18n="btnLsbInspect" type="button" disabled>
+              LSB Bit-Plane Görüntüleyici
+            </button>
+            <button id="socialSimBtn" class="btn btn-sm" data-i18n="btnSocialSim" type="button" disabled>
+              Sosyal Medya Simülasyonu (WhatsApp / X)
+            </button>
+          </div>
+        </h2>
+        <div id="xrayEmpty" class="meta" data-i18n="xrayEmpty">
+          Chunk haritasını görmek için önce bir polyglot PNG önizleyin veya sürükleyin.
+        </div>
+        <div id="xrayContent" style="display: none;">
+          <div id="xrayHeader" class="meta"></div>
+          <div id="xrayBar" class="xray-bar" aria-label="Proportional PNG chunk map"></div>
+
+          <div id="lsbBox" class="lsb-box">
+            <div style="font-size:13px;font-weight:700;color:#c7d2fe;margin-bottom:4px;" data-i18n="lsbHeading">
+              LSB Bit-Plane Analizi (Bit 0 × 255) &amp; PGLS Çözücü
+            </div>
+            <div id="lsbResult" class="meta" style="color:#e0e7ff;"></div>
+            <canvas id="lsbCanvas"></canvas>
+          </div>
+
+          <div id="socialSimBox" style="display:none;margin:14px 0 18px;padding:14px;border-radius:14px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.35);">
+            <div style="font-size:13px;font-weight:700;color:#fda4af;margin-bottom:6px;" data-i18n="socialHeading">
+              Sosyal Medya Yeniden Kodlama Simülasyonu (Canvas Re-Encode)
+            </div>
+            <div id="socialSimSummary" class="meta" style="color:#fecdd3;margin-bottom:8px;"></div>
+            <div id="socialSimBar" class="xray-bar" style="margin:0;"></div>
+          </div>
+
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Chunk</th>
+                  <th>Offset</th>
+                  <th data-i18n="colSize">Boyut</th>
+                  <th>CRC-32</th>
+                  <th data-i18n="colDetail">Detay</th>
+                </tr>
+              </thead>
+              <tbody id="xrayTableBody"></tbody>
+            </table>
+          </div>
+          <div id="hexTitle" class="meta" style="margin-top: 16px;"></div>
+          <pre id="hexPre"></pre>
+        </div>
+      </div>
+    </section>
+
+    <footer data-i18n="footerNote">
+      Not: Yerel disk ve GitHub Releases dosyayı bayt-bayt korur; sosyal medya platformları PNG'leri yeniden sıkıştırdığı için ek tEXt chunk'larını silebilir.
+    </footer>
+  </div>
+
+  <script src="./src/pngChunks.js"></script>
+  <script src="./src/packer.js"></script>
+  <script src="./src/templates.js"></script>
+  <script src="./src/app.js"></script>
+</body>
+</html>

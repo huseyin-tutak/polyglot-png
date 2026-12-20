@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polyglot PNG — İnteraktif Geliştirici Kartviziti</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --bg-accent: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+                   radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.18), transparent 45%);
+      --card: rgba(15, 23, 42, 0.84);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --pill-bg: rgba(56, 189, 248, 0.12);
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --bg-accent: radial-gradient(circle at 20% 20%, rgba(14, 165, 233, 0.16), transparent 45%),
+                   radial-gradient(circle at 80% 80%, rgba(147, 51, 234, 0.14), transparent 45%);
+      --card: rgba(255, 255, 255, 0.9);
+      --border: rgba(15, 23, 42, 0.12);
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-2: #7e22ce;
+      --pill-bg: rgba(2, 132, 199, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-accent);
+      color: var(--text);
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+    .stage {
+      perspective: 1100px;
+      width: 100%;
+      max-width: 520px;
+    }
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 28px 70px rgba(2, 6, 23, 0.45);
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(56, 189, 248, 0.12), transparent 45%, rgba(168, 85, 247, 0.12));
+      pointer-events: none;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .header {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .avatar-wrap {
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      font-size: 28px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+    .role {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .bio {
+      margin: 0 0 18px;
+      line-height: 1.6;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .skill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.08);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .skill:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #fff;
+    }
+    .footer-note {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <main class="card" id="card">
+      <div class="top-bar">
+        <span class="badge"><span class="dot"></span>PNG İçinde Canlı Uygulama</span>
+        <button class="theme-btn" id="themeBtn" type="button">Tema Değiştir</button>
+      </div>
+
+      <section class="header">
+        <div class="avatar-wrap" id="avatarWrap" title="Bu avatar doğrudan dosyanın kendi PNG kapağından okunabilir">
+          <img id="selfCover" alt="Polyglot PNG Kapağı" />
+          <span id="initials">PG</span>
+        </div>
+        <div>
+          <h1>Deniz Kaya</h1>
+          <p class="role">Yazılım Mühendisi &bull; Dosya Formatları &amp; Web Sistemleri</p>
+        </div>
+      </section>
+
+      <p class="bio">
+        Şu an bir <strong>.png görselinin içindeki tEXt chunk'ından</strong> çalışan sıfır bağımlılıklı
+        interaktif bir web uygulamasına bakıyorsunuz. Dosya uzantısı <code>.png</code> iken normal bir
+        resim, <code>.html</code> yapıldığında tam teşekküllü bir kartvizit olarak açılır.
+      </p>
+
+      <div class="skills" id="skills">
+        <span class="skill" data-tip="Saf stdlib ikili ayrıştırıcı">Python 3.11+</span>
+        <span class="skill" data-tip="IHDR / IDAT / tEXt / CRC-32">PNG Binary Spec</span>
+        <span class="skill" data-tip="Zero-dependency tarayıcı stüdyosu">TypeScript</span>
+        <span class="skill" data-tip="DecompressionStream &amp; Web Crypto">Web APIs</span>
+        <span class="skill" data-tip="Kayıpsız sıkıştırma &amp; paketleme">Polyglot Hacks</span>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="vcardBtn" type="button">vCard (.vcf) İndir</button>
+        <button class="btn" id="copyEmailBtn" type="button">E-postayı Kopyala</button>
+      </div>
+
+      <footer class="footer-note">
+        <span id="runtimeInfo">Çalışma modu: tespit ediliyor…</span>
+        <span>polyglot-png v0.1</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var card = document.getElementById("card");
+      var toast = document.getElementById("toast");
+      var toastTimer = null;
+
+      function notify(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+      }
+
+      // 3D tilt effect
+      card.addEventListener("mousemove", function (e) {
+        var r = card.getBoundingClientRect();
+        var x = (e.clientX - r.left) / r.width - 0.5;
+        var y = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = "rotateY(" + (x * 10).toFixed(2) + "deg) rotateX(" + (-y * 10).toFixed(2) + "deg)";
+      });
+      card.addEventListener("mouseleave", function () {
+        card.style.transform = "rotateY(0deg) rotateX(0deg)";
+      });
+
+      // Theme toggle
+      document.getElementById("themeBtn").addEventListener("click", function () {
+        document.body.classList.toggle("light");
+      });
+
+      // Skill tooltip toast
+      document.getElementById("skills").addEventListener("click", function (e) {
+        if (e.target.classList.contains("skill")) {
+          notify(e.target.textContent + ": " + e.target.getAttribute("data-tip"));
+        }
+      });
+
+      // Self-referencing PNG trick: when opened directly as a renamed .html file,
+      // <img src="location.href"> sniffs the leading PNG magic header (89 50 4E 47)
+      // and renders the file's own PNG cover inside itself!
+      var selfImg = document.getElementById("selfCover");
+      var initials = document.getElementById("initials");
+      var runtimeInfo = document.getElementById("runtimeInfo");
+      if (window.location && window.location.protocol !== "about:") {
+        selfImg.onload = function () {
+          selfImg.style.display = "block";
+          initials.style.display = "none";
+          runtimeInfo.textContent = "Self-aware PNG aktif (" + selfImg.naturalWidth + "×" + selfImg.naturalHeight + ")";
+        };
+        selfImg.onerror = function () {
+          runtimeInfo.textContent = "Tarayıcı önizleme modu";
+        };
+        selfImg.src = window.location.href;
+      } else {
+        runtimeInfo.textContent = "Sandbox önizleme (srcdoc)";
+      }
+
+      // Copy email
+      document.getElementById("copyEmailBtn").addEventListener("click", function () {
+        var email = "deniz.kaya@example.dev";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).then(
+            function () { notify("Kopyalandı: " + email); },
+            function () { notify("E-posta: " + email); }
+          );
+        } else {
+          notify("E-posta: " + email);
+        }
+      });
+
+      // Download vCard
+      document.getElementById("vcardBtn").addEventListener("click", function () {
+        var vcf = [
+          "BEGIN:VCARD",
+          "VERSION:3.0",
+          "N:Kaya;Deniz;;;",
+          "FN:Deniz Kaya",
+          "TITLE:Yazılım Mühendisi",
+          "EMAIL;TYPE=INTERNET:deniz.kaya@example.dev",
+          "NOTE:polyglot-png içinden oluşturuldu",
+          "END:VCARD"
+        ].join("\r\n");
+        var blob = new Blob([vcf], { type: "text/vcard;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "deniz-kaya.vcf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        notify("vCard indirildi!");
+      });
+    })();
+  </script>
+</body>
+</html>

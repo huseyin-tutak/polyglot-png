@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polyglot PNG — Şifreli Kişisel Not Kasası</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: #090d16;
+      color: #f1f5f9;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .vault {
+      width: 100%;
+      max-width: 620px;
+      background: #111827;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; display: flex; align-items: center; gap: 10px; }
+    .sub { margin: 0 0 18px; font-size: 13px; color: #94a3b8; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 6px; }
+    input, textarea {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      color: #f8fafc;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 14px;
+    }
+    textarea { min-height: 150px; resize: vertical; line-height: 1.5; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    button {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(135deg, #10b981, #0ea5e9);
+      border: none;
+      color: #03111c;
+    }
+    .status {
+      font-size: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(14, 165, 233, 0.12);
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      color: #bae6fd;
+    }
+    .status.err {
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fecdd3;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <main class="vault">
+    <h1>AES-256-GCM Şifreli Not Kasası</h1>
+    <p class="sub">
+      Tarayıcının yerleşik <code>Web Crypto API (PBKDF2 + AES-GCM)</code> motoruyla %100 çevrimdışı çalışır.
+    </p>
+
+    <label for="pass">Ana Parola</label>
+    <input id="pass" type="password" placeholder="Güçlü bir parola girin..." autocomplete="off" />
+
+    <label for="plain">Açık Notunuz</label>
+    <textarea id="plain" placeholder="Gizli notunuzu buraya yazın..."></textarea>
+
+    <div class="row">
+      <button class="primary" id="encBtn" type="button">Şifrele</button>
+      <button id="decBtn" type="button">Çöz</button>
+      <button id="copyBtn" type="button">Şifreli Metni Kopyala</button>
+    </div>
+
+    <label for="cipher">Şifreli Paket (Base64)</label>
+    <textarea id="cipher" style="min-height: 90px; font-family: monospace; font-size: 12px;" placeholder="Şifrelenmiş veri burada oluşur..."></textarea>
+
+    <div class="status" id="status">Hazır — verileriniz hiçbir sunucuya gönderilmez.</div>
+  </main>
+
+  <script>
+    (function () {
+      var passEl = document.getElementById("pass");
+      var plainEl = document.getElementById("plain");
+      var cipherEl = document.getElementById("cipher");
+      var statusEl = document.getElementById("status");
+
+      function setStatus(msg, isErr) {
+        statusEl.textContent = msg;
+        statusEl.className = isErr ? "status err" : "status";
+      }
+
+      function toB64(bytes) {
+        var bin = "";
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function fromB64(b64) {
+        var bin = atob(b64.trim());
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      async function deriveKey(password, salt) {
+        var enc = new TextEncoder();
+        var baseKey = await crypto.subtle.importKey(
+          "raw", enc.encode(password), "PBKDF2", false, ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: salt, iterations: 150000, hash: "SHA-256" },
+          baseKey,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      document.getElementById("encBtn").addEventListener("click", async function () {
+        if (!passEl.value) return setStatus("Lütfen bir parola girin.", true);
+        if (!window.crypto || !crypto.subtle) {
+          return setStatus("Web Crypto API bu bağlamda kullanılamıyor (HTTPS veya localhost gerekir).", true);
+        }
+        try {
+          var salt = crypto.getRandomValues(new Uint8Array(16));
+          var iv = crypto.getRandomValues(new Uint8Array(12));
+          var key = await deriveKey(passEl.value, salt);
+          var pt = new TextEncoder().encode(plainEl.value);
+          var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, pt));
+          var combined = new Uint8Array(salt.length + iv.length + ct.length);
+          combined.set(salt, 0);
+          combined.set(iv, salt.length);
+          combined.set(ct, salt.length + iv.length);
+          cipherEl.value = toB64(combined);
+          setStatus("Not AES-256-GCM ile şifrelendi (" + combined.length + " bayt).", false);
+        } catch (err) {
+          setStatus("Şifreleme hatası: " + err.message, true);
+        }
+      });
+
+      document.getElementById("decBtn").addEventListener("click", async function () {
+        if (!passEl.value || !cipherEl.value.trim()) {
+          return setStatus("Parola ve şifreli paket gereklidir.", true);
+        }
+        try {
+          var raw = fromB64(cipherEl.value);
+          if (raw.length < 29) throw new Error("Geçersiz şifreli paket boyutu.");
+          var salt = raw.slice(0, 16);
+          var iv = raw.slice(16, 28);
+          var ct = raw.slice(28);
+          var key = await deriveKey(passEl.value, salt);
+          var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, key, ct);
+          plainEl.value = new TextDecoder().decode(pt);
+          setStatus("Not başarıyla çözüldü.", false);
+        } catch (_) {
+          setStatus("Çözülemedi: Parola yanlış veya veri bozulmuş.", true);
+        }
+      });
+
+      document.getElementById("copyBtn").addEventListener("click", function () {
+        if (!cipherEl.value.trim()) return setStatus("Kopyalanacak şifreli veri yok.", true);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cipherEl.value).then(
+            function () { setStatus("Şifreli paket panoya kopyalandı.", false); },
+            function () { setStatus("Pano erişimi engellendi; metni manuel kopyalayabilirsiniz.", true); }
+          );
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

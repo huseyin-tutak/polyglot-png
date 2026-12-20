@@ -1,0 +1,78 @@
+name: Release (GitHub Release + PyPI)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build-and-release:
+    name: Build, Verify Demos & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build and test tools
+        run: |
+          python -m pip install --upgrade pip build
+          pip install -e ".[dev]"
+
+      - name: Run full test suite
+        run: pytest
+
+      - name: Build Python sdist and wheel
+        run: python -m build --outdir dist
+
+      - name: Build and verify release demo polyglot PNGs
+        run: |
+          mkdir -p release-assets
+          cp examples/demo_polyglot.png release-assets/demo_business_card_polyglot.png
+          polyglot-png pack examples/cover.png examples/snake_game.html -o release-assets/demo_snake_polyglot.png --compress --strip
+          polyglot-png pack --auto-cover examples/living_notebook.html -o release-assets/demo_living_notebook_polyglot.png --compress
+          polyglot-png verify release-assets/demo_business_card_polyglot.png
+          polyglot-png verify release-assets/demo_snake_polyglot.png
+          polyglot-png verify release-assets/demo_living_notebook_polyglot.png
+          (cd release-assets && sha256sum *.png > SHA256SUMS.txt)
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/*
+            release-assets/*
+
+  publish-pypi:
+    name: Publish to PyPI (Trusted Publisher)
+    needs: build-and-release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/polyglot-png
+    steps:
+      - name: Download dist artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish package to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
